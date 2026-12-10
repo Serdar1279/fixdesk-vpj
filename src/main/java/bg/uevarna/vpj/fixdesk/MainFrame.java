@@ -12,15 +12,20 @@ public class MainFrame extends javax.swing.JFrame {
     private Color normalBg;
     private Connect db;
     private CustomerRepository customerRepo;
+    private ServiceTicketRepository ticketRepo;
+    private int selectedTicketId = -1;
 
     public MainFrame() {
         initComponents();
+
     }
 
     public MainFrame(Connect db) {
+        initComponents();
         this.db = db;
         this.customerRepo = new CustomerRepository(db);
-        initComponents();
+        this.ticketRepo = new ServiceTicketRepository(db);
+        loadTicketsTable(-1);
         setLocationRelativeTo(null);
         normalBg = txtFullName.getBackground();
         updateStatusCount();
@@ -37,7 +42,8 @@ public class MainFrame extends javax.swing.JFrame {
 
     private void loadCustomersTable() {
         DefaultTableModel model = new DefaultTableModel(
-                new Object[]{"ID", "Име", "Фирма", "Телефон", "Имейл"}, 0) {
+                new Object[]{"ID", "Име", "Фирма", "Телефон", "Имейл"}, 0
+        ) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -52,13 +58,50 @@ public class MainFrame extends javax.swing.JFrame {
                     c.getCompany(),
                     c.getPhone(),
                     c.getEmail()
-                }
-                );
+                });
             }
             tblCustomers.setModel(model);
-        } catch (java.sql.SQLException ex) {
-            lblStatus.setText("Грешка при зареждане на таблицата.");
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Грешка при таблица", JOptionPane.ERROR_MESSAGE);
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Грешка при зареждане на клиенти", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void filterCustomersTable() {
+        String query = txtSearch.getText().trim().toLowerCase();
+
+        DefaultTableModel model = new DefaultTableModel(
+                new Object[]{"ID", "Име", "Фирма", "Телефон", "Имейл"}, 0
+        ) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        try {
+            for (Customer c : customerRepo.loadAll()) {
+                String fullName = c.getFullName() != null ? c.getFullName().toLowerCase() : "";
+                String company = c.getCompany() != null ? c.getCompany().toLowerCase() : "";
+                String phone = c.getPhone() != null ? c.getPhone().toLowerCase() : "";
+                String email = c.getEmail() != null ? c.getEmail().toLowerCase() : "";
+
+                if (query.isEmpty()
+                        || fullName.contains(query)
+                        || company.contains(query)
+                        || phone.contains(query)
+                        || email.contains(query)) {
+                    model.addRow(new Object[]{
+                        c.getId(),
+                        c.getFullName(),
+                        c.getCompany(),
+                        c.getPhone(),
+                        c.getEmail()
+                    });
+                }
+            }
+            tblCustomers.setModel(model);
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Грешка при търсене", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -112,25 +155,81 @@ public class MainFrame extends javax.swing.JFrame {
         return answer == JOptionPane.YES_OPTION;
     }
 
+    private void clearTicketFields() {
+        int selectedTicketId = -1;
+        txtDevice.setText("");
+        txtIssue.setText("");
+        cmbStatus.setSelectedIndex(0);
+        txtPrice.setText("0.00");
+    }
+
+    private void loadTicketsTable(int customerId) {
+        javax.swing.table.DefaultTableModel model = new javax.swing.table.DefaultTableModel(
+                new Object[]{"ID", "Устройство", "Проблем", "Статус", "Цена"}, 0
+        ) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        if (customerId == -1) {
+            lblSelectedCustomer.setText("Избери клиент от таблица с клиенти.");
+            tblTickets.setModel(model);
+            return;
+        }
+
+        int selectedRow = tblCustomers.getSelectedRow();
+        String customerName = selectedRow != -1 ? String.valueOf(tblCustomers.getValueAt(selectedRow, 1))
+                : ("ID" + customerId);
+        lblSelectedCustomer.setText("Заявки на клиент: " + customerName + " (ID: " + customerId + ")");
+        try {
+            for (ServiceTicket t : ticketRepo.loadByCustomerId(customerId)) {
+                model.addRow(new Object[]{
+                    t.getId(), t.getDevice(), t.getIssue(), t.getStatus(), t.getPrice()
+                });
+            }
+            tblTickets.setModel(model);
+        } catch (java.sql.SQLException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Грешка при зареждане на заявки", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        lblFullName = new javax.swing.JLabel();
-        txtFullName = new javax.swing.JTextField();
-        btnAdd = new javax.swing.JButton();
         lblStatus = new javax.swing.JLabel();
-        lblPhone = new javax.swing.JLabel();
-        txtPhone = new javax.swing.JTextField();
-        lblCompany = new javax.swing.JLabel();
-        txtCompany = new javax.swing.JTextField();
+        jTabbedPane1 = new javax.swing.JTabbedPane();
+        jPanel1 = new javax.swing.JPanel();
         lblEmail = new javax.swing.JLabel();
-        txtEmail = new javax.swing.JTextField();
-        jScrollPane1 = new javax.swing.JScrollPane();
-        tblCustomers = new javax.swing.JTable();
-        btnEdit = new javax.swing.JButton();
+        txtCompany = new javax.swing.JTextField();
         btnDelete = new javax.swing.JButton();
         btnSample = new javax.swing.JButton();
+        txtFullName = new javax.swing.JTextField();
+        lblFullName = new javax.swing.JLabel();
+        btnAdd = new javax.swing.JButton();
+        lblCompany = new javax.swing.JLabel();
+        btnEdit = new javax.swing.JButton();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        tblCustomers = new javax.swing.JTable();
+        lblPhone = new javax.swing.JLabel();
+        txtPhone = new javax.swing.JTextField();
+        txtEmail = new javax.swing.JTextField();
+        txtSearch = new javax.swing.JTextField();
+        jPanel2 = new javax.swing.JPanel();
+        lblSelectedCustomer = new javax.swing.JLabel();
+        txtDevice = new javax.swing.JTextField();
+        txtIssue = new javax.swing.JTextField();
+        txtPrice = new javax.swing.JTextField();
+        cmbStatus = new javax.swing.JComboBox<>();
+        btnAddTicket = new javax.swing.JButton();
+        btnEditTicket = new javax.swing.JButton();
+        btnDeleteTicket = new javax.swing.JButton();
+        jScrollPane2 = new javax.swing.JScrollPane();
+        tblTickets = new javax.swing.JTable();
+        lblDevice = new javax.swing.JLabel();
+        lblIssue = new javax.swing.JLabel();
+        lblPrice = new javax.swing.JLabel();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
         setTitle("FixDesk - Сервиз за офис техника");
@@ -141,29 +240,30 @@ public class MainFrame extends javax.swing.JFrame {
             }
         });
 
-        lblFullName.setText("Име на клиент");
+        lblStatus.setText("Готово");
+
+        lblEmail.setText("Имейл");
+
+        txtCompany.setPreferredSize(new java.awt.Dimension(80, 20));
+
+        btnDelete.setText("Изтрий избрания");
+        btnDelete.addActionListener(this::btnDeleteActionPerformed);
+
+        btnSample.setText("Примерни клиенти");
+        btnSample.addActionListener(this::btnSampleActionPerformed);
 
         txtFullName.setPreferredSize(new java.awt.Dimension(80, 20));
         txtFullName.addActionListener(this::txtFullNameActionPerformed);
 
+        lblFullName.setText("Име на клиент");
+
         btnAdd.setText("Добави клиент");
         btnAdd.addActionListener(this::btnAddActionPerformed);
 
-        lblStatus.setText("Готово");
-
-        lblPhone.setText("Телефон");
-
-        txtPhone.setPreferredSize(new java.awt.Dimension(80, 20));
-        txtPhone.addActionListener(this::txtPhoneActionPerformed);
-
         lblCompany.setText("Фирма");
 
-        txtCompany.setPreferredSize(new java.awt.Dimension(80, 20));
-
-        lblEmail.setText("Имейл");
-
-        txtEmail.setPreferredSize(new java.awt.Dimension(80, 20));
-        txtEmail.addActionListener(this::txtEmailActionPerformed);
+        btnEdit.setText("Обнови избрания");
+        btnEdit.addActionListener(this::btnEditActionPerformed);
 
         tblCustomers.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -183,87 +283,224 @@ public class MainFrame extends javax.swing.JFrame {
         });
         jScrollPane1.setViewportView(tblCustomers);
 
-        btnEdit.setText("Обнови избрания");
-        btnEdit.addActionListener(this::btnEditActionPerformed);
+        lblPhone.setText("Телефон");
 
-        btnDelete.setText("Изтрий избрания");
-        btnDelete.addActionListener(this::btnDeleteActionPerformed);
+        txtPhone.setPreferredSize(new java.awt.Dimension(80, 20));
+        txtPhone.addActionListener(this::txtPhoneActionPerformed);
 
-        btnSample.setText("Примерни клиенти");
-        btnSample.addActionListener(this::btnSampleActionPerformed);
+        txtEmail.setPreferredSize(new java.awt.Dimension(80, 20));
+        txtEmail.addActionListener(this::txtEmailActionPerformed);
+
+        txtSearch.setText("Търсене");
+        txtSearch.addActionListener(this::txtSearchActionPerformed);
+        txtSearch.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtSearchKeyReleased(evt);
+            }
+        });
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGap(12, 12, 12)
+                .addComponent(btnAdd, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(btnEdit, javax.swing.GroupLayout.PREFERRED_SIZE, 128, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(btnDelete)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(btnSample))
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addGap(133, 133, 133)
+                        .addComponent(txtSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 128, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(80, Short.MAX_VALUE))
+            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addGroup(jPanel1Layout.createSequentialGroup()
+                    .addGap(9, 9, 9)
+                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                        .addGroup(jPanel1Layout.createSequentialGroup()
+                            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                .addComponent(lblCompany, javax.swing.GroupLayout.Alignment.TRAILING)
+                                .addComponent(lblEmail))
+                            .addGap(87, 87, 87)
+                            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                                .addComponent(txtEmail, javax.swing.GroupLayout.DEFAULT_SIZE, 140, Short.MAX_VALUE)
+                                .addComponent(txtCompany, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 517, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGroup(jPanel1Layout.createSequentialGroup()
+                            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                .addComponent(lblFullName)
+                                .addComponent(lblPhone))
+                            .addGap(44, 44, 44)
+                            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                .addComponent(txtPhone, javax.swing.GroupLayout.PREFERRED_SIZE, 140, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addComponent(txtFullName, javax.swing.GroupLayout.PREFERRED_SIZE, 140, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                    .addContainerGap(104, Short.MAX_VALUE)))
+        );
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+                .addGap(58, 58, 58)
+                .addComponent(txtSearch, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 396, Short.MAX_VALUE)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnAdd)
+                    .addComponent(btnEdit)
+                    .addComponent(btnDelete)
+                    .addComponent(btnSample))
+                .addGap(172, 172, 172))
+            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addGroup(jPanel1Layout.createSequentialGroup()
+                    .addGap(25, 25, 25)
+                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(txtFullName, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(lblFullName))
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(lblPhone)
+                        .addComponent(txtPhone, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGap(6, 6, 6)
+                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(lblCompany)
+                        .addComponent(txtCompany, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGap(6, 6, 6)
+                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(lblEmail)
+                        .addComponent(txtEmail, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 271, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addGap(271, 271, 271)))
+        );
+
+        jTabbedPane1.addTab("Клиенти", jPanel1);
+
+        txtDevice.addActionListener(this::txtDeviceActionPerformed);
+
+        cmbStatus.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Приета", "В ремонт", "Готова", "Предадена" }));
+
+        btnAddTicket.setText("Добави ");
+        btnAddTicket.addActionListener(this::btnAddTicketActionPerformed);
+
+        btnEditTicket.setText("Обнови");
+        btnEditTicket.addActionListener(this::btnEditTicketActionPerformed);
+
+        btnDeleteTicket.setText("Изтрий");
+        btnDeleteTicket.addActionListener(this::btnDeleteTicketActionPerformed);
+
+        tblTickets.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null}
+            },
+            new String [] {
+                "ID", "Устройство", "Проблем", "Статус", "Цена"
+            }
+        ));
+        tblTickets.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tblTicketsMouseClicked(evt);
+            }
+        });
+        jScrollPane2.setViewportView(tblTickets);
+
+        lblDevice.setText("Устройство");
+
+        lblIssue.setText("Проблем");
+
+        lblPrice.setText("Цена");
+
+        javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
+        jPanel2.setLayout(jPanel2Layout);
+        jPanel2Layout.setHorizontalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel2Layout.createSequentialGroup()
+                        .addGap(45, 45, 45)
+                        .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(lblDevice)
+                            .addComponent(lblIssue)
+                            .addComponent(lblPrice))
+                        .addGap(69, 69, 69)
+                        .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                            .addComponent(cmbStatus, 0, 94, Short.MAX_VALUE)
+                            .addComponent(txtPrice)
+                            .addComponent(txtIssue)
+                            .addComponent(txtDevice)))
+                    .addGroup(jPanel2Layout.createSequentialGroup()
+                        .addContainerGap()
+                        .addComponent(btnAddTicket)
+                        .addGap(18, 18, 18)
+                        .addComponent(btnEditTicket)
+                        .addGap(18, 18, 18)
+                        .addComponent(btnDeleteTicket))
+                    .addGroup(jPanel2Layout.createSequentialGroup()
+                        .addContainerGap()
+                        .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(jPanel2Layout.createSequentialGroup()
+                                .addGap(6, 6, 6)
+                                .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 531, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(lblSelectedCustomer, javax.swing.GroupLayout.PREFERRED_SIZE, 200, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                .addContainerGap(87, Short.MAX_VALUE))
+        );
+        jPanel2Layout.setVerticalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addGap(22, 22, 22)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(txtDevice, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(lblDevice))
+                .addGap(18, 18, 18)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addComponent(txtIssue, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(lblIssue))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addComponent(txtPrice, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(lblPrice))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(cmbStatus, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(4, 4, 4)
+                .addComponent(lblSelectedCustomer, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 311, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(18, 18, 18)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnAddTicket)
+                    .addComponent(btnEditTicket)
+                    .addComponent(btnDeleteTicket))
+                .addContainerGap(135, Short.MAX_VALUE))
+        );
+
+        jTabbedPane1.addTab("Сервизни заявки", jPanel2);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGap(20, 20, 20)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(btnAdd)
-                        .addGap(18, 18, 18)
-                        .addComponent(btnEdit)
-                        .addGap(18, 18, 18)
-                        .addComponent(btnDelete)
-                        .addGap(18, 18, 18)
-                        .addComponent(btnSample)
-                        .addGap(29, 29, 29)
-                        .addComponent(lblStatus))
-                    .addGroup(layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addGroup(layout.createSequentialGroup()
-                                .addComponent(lblEmail)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                .addComponent(txtEmail, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                                .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                                    .addComponent(lblCompany)
-                                    .addGap(127, 127, 127)
-                                    .addComponent(txtCompany, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                                    .addComponent(lblPhone)
-                                    .addGap(116, 116, 116)
-                                    .addComponent(txtPhone, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                                    .addComponent(lblFullName)
-                                    .addGap(84, 84, 84)
-                                    .addComponent(txtFullName, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))))
-                        .addGap(26, 26, 26)
-                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 377, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(95, Short.MAX_VALUE))
+                .addGap(8, 8, 8)
+                .addComponent(lblStatus)
+                .addGap(18, 18, 18)
+                .addComponent(jTabbedPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 557, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(524, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGap(36, 36, 36)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE)
-                        .addGap(18, 18, 18))
-                    .addGroup(layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(txtFullName, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(lblFullName))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(lblPhone)
-                            .addComponent(txtPhone, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(6, 6, 6)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(lblCompany)
-                            .addComponent(txtCompany, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(6, 6, 6)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(lblEmail)
-                            .addComponent(txtEmail, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(87, 201, Short.MAX_VALUE)))
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(btnAdd)
-                    .addComponent(btnDelete)
-                    .addComponent(btnEdit)
-                    .addComponent(btnSample)
-                    .addComponent(lblStatus))
-                .addGap(15, 15, 15))
+                    .addComponent(jTabbedPane1)
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(lblStatus)
+                        .addGap(225, 225, 225)))
+                .addContainerGap())
         );
 
         pack();
@@ -278,7 +515,7 @@ public class MainFrame extends javax.swing.JFrame {
 
         try {
             int result = customerRepo.insert(c);
-            lblStatus.setText(result + "ред е добавен.");
+            lblStatus.setText("Добавен е " + result + "запис.");
             clearFields();
             loadCustomersTable();
             updateStatusCount();
@@ -397,7 +634,134 @@ public class MainFrame extends javax.swing.JFrame {
         txtCompany.setText(String.valueOf(tblCustomers.getValueAt(row, 2)));
         txtPhone.setText(String.valueOf(tblCustomers.getValueAt(row, 3)));
         txtEmail.setText(String.valueOf(tblCustomers.getValueAt(row, 4)));
+        clearTicketFields();
+        loadTicketsTable(getSelectedCustomerId());
     }//GEN-LAST:event_tblCustomersMouseClicked
+
+    private void txtDeviceActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtDeviceActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtDeviceActionPerformed
+
+    private void btnEditTicketActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEditTicketActionPerformed
+        int customerId = getSelectedCustomerId();
+        if (selectedTicketId == -1 || customerId == -1) {
+            JOptionPane.showMessageDialog(this, "Избери заявка от таблицата за редакция.");
+            return;
+        }
+
+        String device = txtDevice.getText().trim();
+        String issue = txtIssue.getText().trim();
+        if (device.isEmpty() || issue.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Попълни устройство и описание на проблема.");
+            return;
+        }
+
+        double price;
+        try {
+            price = Double.parseDouble(txtPrice.getText().trim().replace(",", "."));
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Невалидна цена.");
+            return;
+        }
+
+        String status = String.valueOf(cmbStatus.getSelectedItem());
+        ServiceTicket ticket = new ServiceTicket(selectedTicketId, customerId, device, issue, status, price);
+
+        try {
+            ticketRepo.update(ticket);
+            lblStatus.setText("Обновена е сервизна заявка #" + selectedTicketId + ".");
+            clearTicketFields();
+            loadTicketsTable(customerId);
+        } catch (java.sql.SQLException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Грешка при редакция на заявка", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnEditTicketActionPerformed
+
+    private void btnAddTicketActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAddTicketActionPerformed
+        int customerId = getSelectedCustomerId();
+        if (customerId == -1) {
+            JOptionPane.showMessageDialog(this, "Първо избери клиент от таблицата с клиенти.");
+            return;
+        }
+
+        String device = txtDevice.getText().trim();
+        String issue = txtIssue.getText().trim();
+        if (device.isEmpty() || issue.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Попълни устройство и описание на проблема.");
+            return;
+        }
+
+        double price = 0.0;
+        try {
+            String rawPrice = txtPrice.getText().trim().replace(",", ".");
+            if (!rawPrice.isEmpty()) {
+                price = Double.parseDouble(rawPrice);
+            }
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Невалидна цена. Въведи число (напр. 45.00).");
+            return;
+        }
+
+        String status = String.valueOf(cmbStatus.getSelectedItem());
+        ServiceTicket ticket = new ServiceTicket(customerId, device, issue, status, price);
+
+        try {
+            ticketRepo.insert(ticket);
+            lblStatus.setText("Добавена е нова сервизна заявка.");
+            clearTicketFields();
+            loadTicketsTable(customerId);
+        } catch (java.sql.SQLException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Грешка при запис на заявка", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnAddTicketActionPerformed
+
+    private void tblTicketsMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblTicketsMouseClicked
+        int row = tblTickets.getSelectedRow();
+        if (row == -1) {
+            return;
+        }
+        selectedTicketId = Integer.parseInt(tblTickets.getValueAt(row, 0).toString());
+        txtDevice.setText(String.valueOf(tblTickets.getValueAt(row, 1)));
+        txtIssue.setText(String.valueOf(tblTickets.getValueAt(row, 2)));
+        cmbStatus.setSelectedItem(String.valueOf(tblTickets.getValueAt(row, 3)));
+        txtPrice.setText(String.valueOf(tblTickets.getValueAt(row, 4)));
+    }//GEN-LAST:event_tblTicketsMouseClicked
+
+    private void btnDeleteTicketActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeleteTicketActionPerformed
+        int customerId = getSelectedCustomerId();
+        if (selectedTicketId == -1 || customerId == -1) {
+            JOptionPane.showMessageDialog(this, "Избери заявка от таблицата за изтриване.");
+            return;
+        }
+
+        int confirm = JOptionPane.showConfirmDialog(
+                this,
+                "Сигурен ли си, че искаш да изтриеш избраната сервизна заявка?",
+                "Потвърждение",
+                JOptionPane.YES_NO_OPTION
+        );
+        if (confirm != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        try {
+            ticketRepo.delete(selectedTicketId);
+            lblStatus.setText("Изтрита е сервизна заявка.");
+            clearTicketFields();
+            loadTicketsTable(customerId);
+        } catch (java.sql.SQLException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Грешка при изтриване на заявка", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnDeleteTicketActionPerformed
+
+    private void txtSearchKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtSearchKeyReleased
+        filterCustomersTable();
+
+    }//GEN-LAST:event_txtSearchKeyReleased
+
+    private void txtSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtSearchActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtSearchActionPerformed
 
     /**
      * @param args the command line arguments
@@ -426,23 +790,44 @@ public class MainFrame extends javax.swing.JFrame {
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAdd;
+    private javax.swing.JButton btnAddTicket;
     private javax.swing.JButton btnDelete;
+    private javax.swing.JButton btnDeleteTicket;
     private javax.swing.JButton btnEdit;
+    private javax.swing.JButton btnEditTicket;
     private javax.swing.JButton btnSample;
+    private javax.swing.JComboBox<String> cmbStatus;
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JPanel jPanel2;
     private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JScrollPane jScrollPane2;
+    private javax.swing.JTabbedPane jTabbedPane1;
     private javax.swing.JLabel lblCompany;
+    private javax.swing.JLabel lblDevice;
     private javax.swing.JLabel lblEmail;
     private javax.swing.JLabel lblFullName;
+    private javax.swing.JLabel lblIssue;
     private javax.swing.JLabel lblPhone;
+    private javax.swing.JLabel lblPrice;
+    private javax.swing.JLabel lblSelectedCustomer;
     private javax.swing.JLabel lblStatus;
     private javax.swing.JTable tblCustomers;
+    private javax.swing.JTable tblTickets;
     private javax.swing.JTextField txtCompany;
+    private javax.swing.JTextField txtDevice;
     private javax.swing.JTextField txtEmail;
     private javax.swing.JTextField txtFullName;
+    private javax.swing.JTextField txtIssue;
     private javax.swing.JTextField txtPhone;
+    private javax.swing.JTextField txtPrice;
+    private javax.swing.JTextField txtSearch;
     // End of variables declaration//GEN-END:variables
 
     private void clearField() {
+        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+    }
+
+    private void filterCustomerTable() {
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
 
