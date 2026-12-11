@@ -40,6 +40,32 @@ public class CustomerRepository {
         }
         return result;
     }
+    
+    public List<Customer> search(String query) throws SQLException {
+        String pattern = "%" + query.trim().toLowerCase() + "%";
+        String sql = """
+                SELECT id, full_name, company, phone, email
+                FROM customers
+                WHERE LOWER(full_name) LIKE ?
+                   OR LOWER(COALESCE(company, '')) LIKE ?
+                   OR LOWER(phone) LIKE ?
+                   OR LOWER(COALESCE(email, '')) LIKE ?
+                ORDER BY full_name ASC
+                """;
+        List<Customer> result = new ArrayList<>();
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, pattern);
+            stmt.setString(2, pattern);
+            stmt.setString(3, pattern);
+            stmt.setString(4, pattern);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    result.add(readCustomer(rs));
+                }
+            }
+        }
+        return result;
+    }
 
     public int insert(Customer c) throws SQLException {
         String sql = """

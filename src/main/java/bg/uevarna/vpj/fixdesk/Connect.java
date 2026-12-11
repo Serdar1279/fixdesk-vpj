@@ -47,7 +47,7 @@ public class Connect implements AutoCloseable {
                            """;
 
         try (Statement st = conn.createStatement()) {
-            st.execute("PRAGMA foreign_key = ON;");
+            st.execute("PRAGMA foreign_keys = ON;");
             st.execute(sqlCustomers);
             st.execute(sqlTickets);
         }
